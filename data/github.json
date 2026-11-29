@@ -1,37 +1,9 @@
 {
   "best_day": {
-    "c": 838,
+    "c": 794,
     "d": "2026-08-03"
   },
   "days": [
-    {
-      "c": 14,
-      "d": "2025-11-23"
-    },
-    {
-      "c": 43,
-      "d": "2025-11-24"
-    },
-    {
-      "c": 65,
-      "d": "2025-11-25"
-    },
-    {
-      "c": 49,
-      "d": "2025-11-26"
-    },
-    {
-      "c": 98,
-      "d": "2025-11-27"
-    },
-    {
-      "c": 80,
-      "d": "2025-11-28"
-    },
-    {
-      "c": 6,
-      "d": "2025-11-29"
-    },
     {
       "c": 44,
       "d": "2025-11-30"
@@ -969,59 +941,59 @@
       "d": "2026-07-21"
     },
     {
-      "c": 367,
+      "c": 360,
       "d": "2026-07-22"
     },
     {
-      "c": 87,
+      "c": 84,
       "d": "2026-07-23"
     },
     {
-      "c": 53,
+      "c": 46,
       "d": "2026-07-24"
     },
     {
-      "c": 87,
+      "c": 81,
       "d": "2026-07-25"
     },
     {
-      "c": 69,
+      "c": 62,
       "d": "2026-07-26"
     },
     {
-      "c": 229,
+      "c": 218,
       "d": "2026-07-27"
     },
     {
-      "c": 187,
+      "c": 183,
       "d": "2026-07-28"
     },
     {
-      "c": 65,
+      "c": 64,
       "d": "2026-07-29"
     },
     {
-      "c": 197,
+      "c": 191,
       "d": "2026-07-30"
     },
     {
-      "c": 126,
+      "c": 120,
       "d": "2026-07-31"
     },
     {
-      "c": 320,
+      "c": 313,
       "d": "2026-08-01"
     },
     {
-      "c": 195,
+      "c": 191,
       "d": "2026-08-02"
     },
     {
-      "c": 838,
+      "c": 794,
       "d": "2026-08-03"
     },
     {
-      "c": 513,
+      "c": 495,
       "d": "2026-08-04"
     },
     {
@@ -1485,11 +1457,15 @@
       "d": "2026-11-27"
     },
     {
-      "c": 202,
+      "c": 449,
       "d": "2026-11-28"
+    },
+    {
+      "c": 71,
+      "d": "2026-11-29"
     }
   ],
-  "fetched_at": "2026-11-28T03:23:21Z",
+  "fetched_at": "2026-11-29T03:24:41Z",
   "langs": [
     {
       "l": "Rust",
@@ -1520,10 +1496,6 @@
     "following": 36
   },
   "recent28": [
-    {
-      "c": 259,
-      "d": "2026-11-01"
-    },
     {
       "c": 301,
       "d": "2026-11-02"
@@ -1629,8 +1601,12 @@
       "d": "2026-11-27"
     },
     {
-      "c": 202,
+      "c": 449,
       "d": "2026-11-28"
+    },
+    {
+      "c": 71,
+      "d": "2026-11-29"
     }
   ],
   "repos": {
@@ -1641,15 +1617,15 @@
   "schema": 4,
   "scope": "all",
   "streak": {
-    "current": 153,
-    "longest": 153
+    "current": 154,
+    "longest": 154
   },
   "top_repos": [
     {
       "lang": "Rust",
       "name": "ratatui-markdown",
       "private": false,
-      "stars": 49,
+      "stars": 50,
       "url": "https://github.com/celestia-island/ratatui-markdown"
     },
     {
@@ -1674,36 +1650,32 @@
       "url": "https://github.com/celestia-island/tairitsu"
     },
     {
-      "lang": "TypeScript",
-      "name": "shittim-chest",
-      "private": true,
-      "stars": 0,
-      "url": "https://github.com/celestia-island/shittim-chest"
-    },
-    {
       "lang": "Rust",
       "name": "entelecheia",
       "private": true,
       "stars": 0,
       "url": "https://github.com/celestia-island/entelecheia"
+    },
+    {
+      "lang": "Rust",
+      "name": "celestia-erp",
+      "private": true,
+      "stars": 0,
+      "url": "https://github.com/celestia-island/celestia-erp"
     }
   ],
   "totals": {
-    "contributions_private_year": 15098,
-    "contributions_year": 35009,
-    "stars": 129
+    "contributions_private_year": 15011,
+    "contributions_year": 35196,
+    "stars": 130
   },
   "types": {
-    "ISSUE": 0,
-    "PR": 141,
-    "PUSH": 91,
+    "ISSUE": 1,
+    "PR": 81,
+    "PUSH": 114,
     "REVIEW": 0
   },
   "weeks": [
-    {
-      "c": 758,
-      "w": "2026-09-06"
-    },
     {
       "c": 1462,
       "w": "2026-09-13"
@@ -1745,8 +1717,12 @@
       "w": "2026-11-15"
     },
     {
-      "c": 2097,
+      "c": 2344,
       "w": "2026-11-22"
+    },
+    {
+      "c": 71,
+      "w": "2026-11-29"
     }
   ]
 }
