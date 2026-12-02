@@ -1385,19 +1385,19 @@
       "d": "2026-11-09"
     },
     {
-      "c": 272,
+      "c": 262,
       "d": "2026-11-10"
     },
     {
-      "c": 161,
+      "c": 144,
       "d": "2026-11-11"
     },
     {
-      "c": 263,
+      "c": 238,
       "d": "2026-11-12"
     },
     {
-      "c": 194,
+      "c": 184,
       "d": "2026-11-13"
     },
     {
@@ -1469,11 +1469,15 @@
       "d": "2026-11-30"
     },
     {
-      "c": 162,
+      "c": 271,
       "d": "2026-12-01"
+    },
+    {
+      "c": 22,
+      "d": "2026-12-02"
     }
   ],
-  "fetched_at": "2026-12-01T03:33:57Z",
+  "fetched_at": "2026-12-02T03:31:42Z",
   "langs": [
     {
       "l": "Rust",
@@ -1505,10 +1509,6 @@
   },
   "recent28": [
     {
-      "c": 172,
-      "d": "2026-11-04"
-    },
-    {
       "c": 190,
       "d": "2026-11-05"
     },
@@ -1529,19 +1529,19 @@
       "d": "2026-11-09"
     },
     {
-      "c": 272,
+      "c": 262,
       "d": "2026-11-10"
     },
     {
-      "c": 161,
+      "c": 144,
       "d": "2026-11-11"
     },
     {
-      "c": 263,
+      "c": 238,
       "d": "2026-11-12"
     },
     {
-      "c": 194,
+      "c": 184,
       "d": "2026-11-13"
     },
     {
@@ -1613,8 +1613,12 @@
       "d": "2026-11-30"
     },
     {
-      "c": 162,
+      "c": 271,
       "d": "2026-12-01"
+    },
+    {
+      "c": 22,
+      "d": "2026-12-02"
     }
   ],
   "repos": {
@@ -1625,15 +1629,15 @@
   "schema": 4,
   "scope": "all",
   "streak": {
-    "current": 156,
-    "longest": 156
+    "current": 157,
+    "longest": 157
   },
   "top_repos": [
     {
       "lang": "Rust",
       "name": "ratatui-markdown",
       "private": false,
-      "stars": 50,
+      "stars": 51,
       "url": "https://github.com/celestia-island/ratatui-markdown"
     },
     {
@@ -1658,29 +1662,29 @@
       "url": "https://github.com/celestia-island/tairitsu"
     },
     {
-      "lang": "",
-      "name": ".github-private",
+      "lang": "TypeScript",
+      "name": "shittim-chest",
       "private": true,
       "stars": 0,
-      "url": "https://github.com/celestia-island/.github-private"
+      "url": "https://github.com/celestia-island/shittim-chest"
     },
     {
       "lang": "Rust",
-      "name": "momoi",
+      "name": "entelecheia",
       "private": true,
       "stars": 0,
-      "url": "https://github.com/celestia-island/momoi"
+      "url": "https://github.com/celestia-island/entelecheia"
     }
   ],
   "totals": {
-    "contributions_private_year": 14748,
-    "contributions_year": 35170,
-    "stars": 133
+    "contributions_private_year": 14776,
+    "contributions_year": 35239,
+    "stars": 134
   },
   "types": {
     "ISSUE": 0,
-    "PR": 120,
-    "PUSH": 104,
+    "PR": 69,
+    "PUSH": 129,
     "REVIEW": 0
   },
   "weeks": [
@@ -1717,7 +1721,7 @@
       "w": "2026-11-01"
     },
     {
-      "c": 1444,
+      "c": 1382,
       "w": "2026-11-08"
     },
     {
@@ -1729,7 +1733,7 @@
       "w": "2026-11-22"
     },
     {
-      "c": 675,
+      "c": 806,
       "w": "2026-11-29"
     }
   ]
