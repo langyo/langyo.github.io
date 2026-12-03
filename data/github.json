@@ -1381,11 +1381,11 @@
       "d": "2026-11-08"
     },
     {
-      "c": 220,
+      "c": 182,
       "d": "2026-11-09"
     },
     {
-      "c": 262,
+      "c": 248,
       "d": "2026-11-10"
     },
     {
@@ -1473,11 +1473,15 @@
       "d": "2026-12-01"
     },
     {
-      "c": 22,
+      "c": 117,
       "d": "2026-12-02"
+    },
+    {
+      "c": 47,
+      "d": "2026-12-03"
     }
   ],
-  "fetched_at": "2026-12-02T03:31:42Z",
+  "fetched_at": "2026-12-03T03:32:16Z",
   "langs": [
     {
       "l": "Rust",
@@ -1504,14 +1508,10 @@
   "org": "celestia-island",
   "profile": {
     "created_at": "2016-10-27T16:18:42Z",
-    "followers": 392,
+    "followers": 393,
     "following": 36
   },
   "recent28": [
-    {
-      "c": 190,
-      "d": "2026-11-05"
-    },
     {
       "c": 447,
       "d": "2026-11-06"
@@ -1525,11 +1525,11 @@
       "d": "2026-11-08"
     },
     {
-      "c": 220,
+      "c": 182,
       "d": "2026-11-09"
     },
     {
-      "c": 262,
+      "c": 248,
       "d": "2026-11-10"
     },
     {
@@ -1617,8 +1617,12 @@
       "d": "2026-12-01"
     },
     {
-      "c": 22,
+      "c": 117,
       "d": "2026-12-02"
+    },
+    {
+      "c": 47,
+      "d": "2026-12-03"
     }
   ],
   "repos": {
@@ -1629,8 +1633,8 @@
   "schema": 4,
   "scope": "all",
   "streak": {
-    "current": 157,
-    "longest": 157
+    "current": 158,
+    "longest": 158
   },
   "top_repos": [
     {
@@ -1670,21 +1674,21 @@
     },
     {
       "lang": "Rust",
-      "name": "entelecheia",
+      "name": "arona",
       "private": true,
       "stars": 0,
-      "url": "https://github.com/celestia-island/entelecheia"
+      "url": "https://github.com/celestia-island/arona"
     }
   ],
   "totals": {
-    "contributions_private_year": 14776,
-    "contributions_year": 35239,
+    "contributions_private_year": 14825,
+    "contributions_year": 35329,
     "stars": 134
   },
   "types": {
-    "ISSUE": 0,
-    "PR": 69,
-    "PUSH": 129,
+    "ISSUE": 2,
+    "PR": 109,
+    "PUSH": 103,
     "REVIEW": 0
   },
   "weeks": [
@@ -1721,7 +1725,7 @@
       "w": "2026-11-01"
     },
     {
-      "c": 1382,
+      "c": 1330,
       "w": "2026-11-08"
     },
     {
@@ -1733,7 +1737,7 @@
       "w": "2026-11-22"
     },
     {
-      "c": 806,
+      "c": 948,
       "w": "2026-11-29"
     }
   ]
