@@ -1345,19 +1345,19 @@
       "d": "2026-10-30"
     },
     {
-      "c": 432,
+      "c": 408,
       "d": "2026-10-31"
     },
     {
-      "c": 259,
+      "c": 239,
       "d": "2026-11-01"
     },
     {
-      "c": 299,
+      "c": 278,
       "d": "2026-11-02"
     },
     {
-      "c": 201,
+      "c": 183,
       "d": "2026-11-03"
     },
     {
@@ -1481,11 +1481,15 @@
       "d": "2026-12-03"
     },
     {
-      "c": 80,
+      "c": 175,
       "d": "2026-12-04"
+    },
+    {
+      "c": 77,
+      "d": "2026-12-05"
     }
   ],
-  "fetched_at": "2026-12-04T03:25:21Z",
+  "fetched_at": "2026-12-05T03:23:45Z",
   "langs": [
     {
       "l": "Rust",
@@ -1516,10 +1520,6 @@
     "following": 36
   },
   "recent28": [
-    {
-      "c": 354,
-      "d": "2026-11-07"
-    },
     {
       "c": 162,
       "d": "2026-11-08"
@@ -1625,8 +1625,12 @@
       "d": "2026-12-03"
     },
     {
-      "c": 80,
+      "c": 175,
       "d": "2026-12-04"
+    },
+    {
+      "c": 77,
+      "d": "2026-12-05"
     }
   ],
   "repos": {
@@ -1637,8 +1641,8 @@
   "schema": 4,
   "scope": "all",
   "streak": {
-    "current": 159,
-    "longest": 159
+    "current": 160,
+    "longest": 160
   },
   "top_repos": [
     {
@@ -1670,29 +1674,29 @@
       "url": "https://github.com/celestia-island/tairitsu"
     },
     {
-      "lang": "Rust",
-      "name": "arona",
-      "private": true,
-      "stars": 0,
-      "url": "https://github.com/celestia-island/arona"
-    },
-    {
       "lang": "TypeScript",
       "name": "shittim-chest",
       "private": true,
       "stars": 0,
       "url": "https://github.com/celestia-island/shittim-chest"
+    },
+    {
+      "lang": "Rust",
+      "name": "celestia-erp",
+      "private": true,
+      "stars": 0,
+      "url": "https://github.com/celestia-island/celestia-erp"
     }
   ],
   "totals": {
-    "contributions_private_year": 15093,
-    "contributions_year": 35661,
+    "contributions_private_year": 15128,
+    "contributions_year": 35750,
     "stars": 134
   },
   "types": {
-    "ISSUE": 0,
-    "PR": 152,
-    "PUSH": 86,
+    "ISSUE": 1,
+    "PR": 130,
+    "PUSH": 95,
     "REVIEW": 0
   },
   "weeks": [
@@ -1721,11 +1725,11 @@
       "w": "2026-10-18"
     },
     {
-      "c": 1901,
+      "c": 1877,
       "w": "2026-10-25"
     },
     {
-      "c": 1887,
+      "c": 1828,
       "w": "2026-11-01"
     },
     {
@@ -1741,7 +1745,7 @@
       "w": "2026-11-22"
     },
     {
-      "c": 1193,
+      "c": 1365,
       "w": "2026-11-29"
     }
   ]
