@@ -1289,31 +1289,31 @@
       "d": "2026-10-23"
     },
     {
-      "c": 346,
+      "c": 322,
       "d": "2026-10-24"
     },
     {
-      "c": 416,
+      "c": 406,
       "d": "2026-10-25"
     },
     {
-      "c": 199,
+      "c": 157,
       "d": "2026-10-26"
     },
     {
-      "c": 131,
+      "c": 113,
       "d": "2026-10-27"
     },
     {
-      "c": 160,
+      "c": 138,
       "d": "2026-10-28"
     },
     {
-      "c": 183,
+      "c": 147,
       "d": "2026-10-29"
     },
     {
-      "c": 353,
+      "c": 334,
       "d": "2026-10-30"
     },
     {
@@ -1461,15 +1461,19 @@
       "d": "2026-12-05"
     },
     {
-      "c": 76,
+      "c": 194,
       "d": "2026-12-06"
+    },
+    {
+      "c": 214,
+      "d": "2026-12-07"
     }
   ],
-  "fetched_at": "2026-12-06T03:24:31Z",
+  "fetched_at": "2026-12-07T03:26:54Z",
   "langs": [
     {
       "l": "Rust",
-      "n": 48
+      "n": 47
     },
     {
       "l": "Python",
@@ -1477,7 +1481,7 @@
     },
     {
       "l": "TypeScript",
-      "n": 7
+      "n": 8
     },
     {
       "l": "JavaScript",
@@ -1496,10 +1500,6 @@
     "following": 36
   },
   "recent28": [
-    {
-      "c": 180,
-      "d": "2026-11-09"
-    },
     {
       "c": 248,
       "d": "2026-11-10"
@@ -1605,8 +1605,12 @@
       "d": "2026-12-05"
     },
     {
-      "c": 76,
+      "c": 194,
       "d": "2026-12-06"
+    },
+    {
+      "c": 214,
+      "d": "2026-12-07"
     }
   ],
   "repos": {
@@ -1617,8 +1621,8 @@
   "schema": 4,
   "scope": "all",
   "streak": {
-    "current": 161,
-    "longest": 161
+    "current": 162,
+    "longest": 162
   },
   "top_repos": [
     {
@@ -1650,29 +1654,29 @@
       "url": "https://github.com/celestia-island/tairitsu"
     },
     {
+      "lang": "Rust",
+      "name": "arona",
+      "private": true,
+      "stars": 0,
+      "url": "https://github.com/celestia-island/arona"
+    },
+    {
       "lang": "TypeScript",
       "name": "shittim-chest",
       "private": true,
       "stars": 0,
       "url": "https://github.com/celestia-island/shittim-chest"
-    },
-    {
-      "lang": "Rust",
-      "name": "celestia-erp",
-      "private": true,
-      "stars": 0,
-      "url": "https://github.com/celestia-island/celestia-erp"
     }
   ],
   "totals": {
-    "contributions_private_year": 15182,
-    "contributions_year": 35857,
+    "contributions_private_year": 14834,
+    "contributions_year": 35588,
     "stars": 135
   },
   "types": {
     "ISSUE": 0,
-    "PR": 99,
-    "PUSH": 111,
+    "PR": 90,
+    "PUSH": 109,
     "REVIEW": 0
   },
   "weeks": [
@@ -1693,11 +1697,11 @@
       "w": "2026-10-11"
     },
     {
-      "c": 1305,
+      "c": 1281,
       "w": "2026-10-18"
     },
     {
-      "c": 1790,
+      "c": 1643,
       "w": "2026-10-25"
     },
     {
@@ -1721,7 +1725,7 @@
       "w": "2026-11-29"
     },
     {
-      "c": 76,
+      "c": 408,
       "w": "2026-12-06"
     }
   ]
