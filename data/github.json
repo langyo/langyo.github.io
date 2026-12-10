@@ -1257,23 +1257,23 @@
       "d": "2026-10-15"
     },
     {
-      "c": 131,
+      "c": 120,
       "d": "2026-10-16"
     },
     {
-      "c": 136,
+      "c": 118,
       "d": "2026-10-17"
     },
     {
-      "c": 140,
+      "c": 111,
       "d": "2026-10-18"
     },
     {
-      "c": 164,
+      "c": 131,
       "d": "2026-10-19"
     },
     {
-      "c": 80,
+      "c": 79,
       "d": "2026-10-20"
     },
     {
@@ -1473,11 +1473,15 @@
       "d": "2026-12-08"
     },
     {
-      "c": 30,
+      "c": 170,
       "d": "2026-12-09"
+    },
+    {
+      "c": 69,
+      "d": "2026-12-10"
     }
   ],
-  "fetched_at": "2026-12-09T03:29:34Z",
+  "fetched_at": "2026-12-10T03:30:08Z",
   "langs": [
     {
       "l": "Rust",
@@ -1508,10 +1512,6 @@
     "following": 36
   },
   "recent28": [
-    {
-      "c": 238,
-      "d": "2026-11-12"
-    },
     {
       "c": 184,
       "d": "2026-11-13"
@@ -1617,8 +1617,12 @@
       "d": "2026-12-08"
     },
     {
-      "c": 30,
+      "c": 170,
       "d": "2026-12-09"
+    },
+    {
+      "c": 69,
+      "d": "2026-12-10"
     }
   ],
   "repos": {
@@ -1629,8 +1633,8 @@
   "schema": 4,
   "scope": "all",
   "streak": {
-    "current": 164,
-    "longest": 164
+    "current": 165,
+    "longest": 165
   },
   "top_repos": [
     {
@@ -1663,28 +1667,28 @@
     },
     {
       "lang": "Rust",
+      "name": "entelecheia",
+      "private": true,
+      "stars": 0,
+      "url": "https://github.com/celestia-island/entelecheia"
+    },
+    {
+      "lang": "Rust",
       "name": "arona",
       "private": true,
       "stars": 0,
       "url": "https://github.com/celestia-island/arona"
-    },
-    {
-      "lang": "TypeScript",
-      "name": "shittim-chest",
-      "private": true,
-      "stars": 0,
-      "url": "https://github.com/celestia-island/shittim-chest"
     }
   ],
   "totals": {
-    "contributions_private_year": 14991,
-    "contributions_year": 35819,
+    "contributions_private_year": 15091,
+    "contributions_year": 35936,
     "stars": 135
   },
   "types": {
-    "ISSUE": 3,
-    "PR": 138,
-    "PUSH": 94,
+    "ISSUE": 6,
+    "PR": 118,
+    "PUSH": 115,
     "REVIEW": 0
   },
   "weeks": [
@@ -1701,11 +1705,11 @@
       "w": "2026-10-04"
     },
     {
-      "c": 1188,
+      "c": 1159,
       "w": "2026-10-11"
     },
     {
-      "c": 1138,
+      "c": 1075,
       "w": "2026-10-18"
     },
     {
@@ -1733,7 +1737,7 @@
       "w": "2026-11-29"
     },
     {
-      "c": 782,
+      "c": 991,
       "w": "2026-12-06"
     }
   ]
