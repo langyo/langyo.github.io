@@ -1245,19 +1245,19 @@
       "d": "2026-10-12"
     },
     {
-      "c": 193,
+      "c": 182,
       "d": "2026-10-13"
     },
     {
-      "c": 128,
+      "c": 115,
       "d": "2026-10-14"
     },
     {
-      "c": 187,
+      "c": 157,
       "d": "2026-10-15"
     },
     {
-      "c": 120,
+      "c": 109,
       "d": "2026-10-16"
     },
     {
@@ -1477,11 +1477,15 @@
       "d": "2026-12-09"
     },
     {
-      "c": 69,
+      "c": 162,
       "d": "2026-12-10"
+    },
+    {
+      "c": 35,
+      "d": "2026-12-11"
     }
   ],
-  "fetched_at": "2026-12-10T03:30:08Z",
+  "fetched_at": "2026-12-11T03:29:18Z",
   "langs": [
     {
       "l": "Rust",
@@ -1512,10 +1516,6 @@
     "following": 36
   },
   "recent28": [
-    {
-      "c": 184,
-      "d": "2026-11-13"
-    },
     {
       "c": 140,
       "d": "2026-11-14"
@@ -1621,8 +1621,12 @@
       "d": "2026-12-09"
     },
     {
-      "c": 69,
+      "c": 162,
       "d": "2026-12-10"
+    },
+    {
+      "c": 35,
+      "d": "2026-12-11"
     }
   ],
   "repos": {
@@ -1633,8 +1637,8 @@
   "schema": 4,
   "scope": "all",
   "streak": {
-    "current": 165,
-    "longest": 165
+    "current": 166,
+    "longest": 166
   },
   "top_repos": [
     {
@@ -1667,28 +1671,28 @@
     },
     {
       "lang": "Rust",
+      "name": "evernight",
+      "private": true,
+      "stars": 0,
+      "url": "https://github.com/celestia-island/evernight"
+    },
+    {
+      "lang": "Rust",
       "name": "entelecheia",
       "private": true,
       "stars": 0,
       "url": "https://github.com/celestia-island/entelecheia"
-    },
-    {
-      "lang": "Rust",
-      "name": "arona",
-      "private": true,
-      "stars": 0,
-      "url": "https://github.com/celestia-island/arona"
     }
   ],
   "totals": {
-    "contributions_private_year": 15091,
-    "contributions_year": 35936,
+    "contributions_private_year": 15136,
+    "contributions_year": 35999,
     "stars": 135
   },
   "types": {
     "ISSUE": 6,
-    "PR": 118,
-    "PUSH": 115,
+    "PR": 111,
+    "PUSH": 127,
     "REVIEW": 0
   },
   "weeks": [
@@ -1705,7 +1709,7 @@
       "w": "2026-10-04"
     },
     {
-      "c": 1159,
+      "c": 1094,
       "w": "2026-10-11"
     },
     {
@@ -1737,7 +1741,7 @@
       "w": "2026-11-29"
     },
     {
-      "c": 991,
+      "c": 1119,
       "w": "2026-12-06"
     }
   ]
