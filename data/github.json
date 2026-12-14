@@ -1185,15 +1185,15 @@
       "d": "2026-10-04"
     },
     {
-      "c": 188,
+      "c": 154,
       "d": "2026-10-05"
     },
     {
-      "c": 302,
+      "c": 268,
       "d": "2026-10-06"
     },
     {
-      "c": 146,
+      "c": 130,
       "d": "2026-10-07"
     },
     {
@@ -1461,15 +1461,19 @@
       "d": "2026-12-12"
     },
     {
-      "c": 124,
+      "c": 233,
       "d": "2026-12-13"
+    },
+    {
+      "c": 84,
+      "d": "2026-12-14"
     }
   ],
-  "fetched_at": "2026-12-13T03:29:39Z",
+  "fetched_at": "2026-12-14T03:31:55Z",
   "langs": [
     {
       "l": "Rust",
-      "n": 47
+      "n": 48
     },
     {
       "l": "Python",
@@ -1477,7 +1481,7 @@
     },
     {
       "l": "TypeScript",
-      "n": 8
+      "n": 7
     },
     {
       "l": "JavaScript",
@@ -1496,10 +1500,6 @@
     "following": 36
   },
   "recent28": [
-    {
-      "c": 193,
-      "d": "2026-11-16"
-    },
     {
       "c": 187,
       "d": "2026-11-17"
@@ -1605,8 +1605,12 @@
       "d": "2026-12-12"
     },
     {
-      "c": 124,
+      "c": 233,
       "d": "2026-12-13"
+    },
+    {
+      "c": 84,
+      "d": "2026-12-14"
     }
   ],
   "repos": {
@@ -1617,8 +1621,8 @@
   "schema": 4,
   "scope": "all",
   "streak": {
-    "current": 168,
-    "longest": 168
+    "current": 169,
+    "longest": 169
   },
   "top_repos": [
     {
@@ -1657,22 +1661,22 @@
       "url": "https://github.com/celestia-island/shittim-chest"
     },
     {
-      "lang": "Rust",
-      "name": "entelecheia",
+      "lang": "Python",
+      "name": "official-plugins",
       "private": true,
       "stars": 0,
-      "url": "https://github.com/celestia-island/entelecheia"
+      "url": "https://github.com/celestia-island/official-plugins"
     }
   ],
   "totals": {
-    "contributions_private_year": 15197,
-    "contributions_year": 36153,
-    "stars": 135
+    "contributions_private_year": 14833,
+    "contributions_year": 35855,
+    "stars": 136
   },
   "types": {
-    "ISSUE": 0,
-    "PR": 103,
-    "PUSH": 125,
+    "ISSUE": 3,
+    "PR": 133,
+    "PUSH": 103,
     "REVIEW": 0
   },
   "weeks": [
@@ -1681,7 +1685,7 @@
       "w": "2026-09-27"
     },
     {
-      "c": 1231,
+      "c": 1147,
       "w": "2026-10-04"
     },
     {
@@ -1721,7 +1725,7 @@
       "w": "2026-12-06"
     },
     {
-      "c": 124,
+      "c": 317,
       "w": "2026-12-13"
     }
   ]
