@@ -9,9 +9,6 @@
     <aside class="hk-dossier__card hk-cut">
       <h1 class="hk-dossier__name">{{ config.extra.profile.codename | default(value=config.title) }}</h1>
       <p class="hk-dossier__handle">{{ config.extra.profile.name | default(value="") }}{% if config.extra.profile.location %} / {{ config.extra.profile.location }}{% endif %}</p>
-      <ul class="hk-dossier__roles">
-        {% for r in config.extra.profile.roles | default(value=[]) %}<li class="hk-tag">{{ r }}</li>{% endfor %}
-      </ul>
       <ul class="hk-dossier__attrs">
         {% for a in config.extra.profile.attributes | default(value=[]) %}
         <li class="hk-attr"><span class="hk-attr__k">{{ a.k }}</span><span class="hk-attr__bar"><i class="hk-attr__fill" style="--v: {{ a.v }}%"></i></span><span class="hk-attr__v">{{ a.v }}</span></li>

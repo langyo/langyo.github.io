@@ -79,7 +79,6 @@ codename = "LANGYO"
 name = "..."
 location = "上海 · 中国"
 avatar = "img/alice-badge.webp"
-roles = ["..."]
 [[extra.profile.attributes]]
 k = "FRONTEND"
 v = 88
@@ -169,7 +168,7 @@ toc = true                     # false 可关闭文章右侧目录
   `hk-pager__item--next` `hk-pager__dir` `hk-pager__title` `hk-toc` `hk-toc__title`
   `hk-toc__list` `hk-toc__link` `hk-code` `hk-code__head` `hk-code__lang` `hk-code__copy` `hk-code__body`
 * 档案：`hk-dossier` `hk-dossier__card` `hk-dossier__figure` `hk-dossier__avatar` `hk-dossier__name`
-  `hk-dossier__handle` `hk-dossier__roles` `hk-dossier__attrs` `hk-dossier__contact` `hk-dossier__body`
+  `hk-dossier__handle` `hk-dossier__attrs` `hk-dossier__contact` `hk-dossier__body`
   `hk-attr` `hk-attr__k` `hk-attr__bar` `hk-attr__fill` `hk-attr__v`
   `hk-skillgrid` `hk-skill` `hk-skill__name` `hk-skill__items`
   `hk-career` `hk-career__item` `hk-career__year` `hk-career__text`

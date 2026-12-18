@@ -120,7 +120,6 @@ codename = "LANGYO"
 name = "伊欧"
 location = "上海 · 中国"
 avatar = "img/alice-badge.webp"
-roles = ["全栈工程师", "氢能燃料电池"]
 
 [[extra.profile.attributes]]
 k = "FRONTEND"

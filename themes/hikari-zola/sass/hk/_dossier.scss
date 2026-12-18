@@ -1,5 +1,5 @@
 // hikari-zola — dossier: the /about operator file — sticky ID card (name,
-// handle, role chips, attribute meters) beside the long-form body, plus the two
+// handle, attribute meters) beside the long-form body, plus the two
 // reusable sub-blocks (skill groups, career log). The avatar/figure and stamp
 // are gone from the template, so their styles were removed with them.
 @use "./mixins" as *;
@@ -30,10 +30,23 @@
 }
 
 .hk-dossier__name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   margin: 0;
   font-size: clamp(1.35rem, 2.4vw, 1.7rem);
   letter-spacing: 0.05em;
   text-transform: uppercase;
+
+  // Site favicon riding the name line, vertically centred against it.
+  &::after {
+    content: "";
+    flex: none;
+    width: 32px;
+    height: 32px;
+    background: url("/favicon-32x32.png") center / contain no-repeat;
+  }
 }
 
 .hk-dossier__handle {
@@ -42,15 +55,6 @@
   font-family: var(--font-mono);
   font-size: 0.6875rem;
   letter-spacing: 0.06em;
-}
-
-.hk-dossier__roles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 12px 0 0;
-  padding: 0;
-  list-style: none;
 }
 
 .hk-dossier__attrs {
@@ -176,18 +180,3 @@
   line-height: 1.65;
 }
 
-// Millennium emblem stamped on the ID card's top-right corner.
-.hk-dossier__card::after {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  top: 16px;
-  right: 16px;
-  width: 40px;
-  height: 40px;
-  background: var(--hk-fg-3);
-  -webkit-mask: url("/img/millennium-mark.svg") center / contain no-repeat;
-  mask: url("/img/millennium-mark.svg") center / contain no-repeat;
-  opacity: 0.32;
-  pointer-events: none;
-}
