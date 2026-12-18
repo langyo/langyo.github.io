@@ -82,7 +82,7 @@ just verify                       # build + check_site --ci + internal link chec
   （否则 SWS 默认给资源一年缓存，Cloudflare 会一直发旧 CSS/JS）。改 JS/CSS 后若线上仍是旧内容，先查 `cf-cache-status`。
 - **Pages 镜像**：`pages.yml` 用 `configure-pages` 的 base_url 构建；生产 `langyo.xyz` 走容器，origin 由 `dockerfile` 的 `ARG SITE_BASE_URL`（默认 `https://langyo.xyz`）决定，镜像名 `homepage`，服务器上 `homepage` 容器监听 3000。
 - **镜像标签**：只用 `latest`，不打 `v1/v2/...` 之类的编号 tag；GitHub 上也不打 release/tag。
-- **容器运行时刷新**：生产镜像 ENTRYPOINT 是 `service/` 的 `hk-refresher`（~1.4MB 静态 Rust 二进制）：以子进程托管 static-web-server，并按 `REFRESH_SECS`（默认 3600，下限 300）用与 `github_stats.py` 相同的 GraphQL 口径走公网抓取，原子重写 `/public/data/github.json`；前端 `js/gh-live.js` 对活动面板做同源注水，构建期快照是无 JS 的兜底值。容器需 `GH_TOKEN` 环境变量（口径同 `GH_STATS_TOKEN`），缺 token 时保留旧数据并在日志说明原因。抓取失败从不写坏文件，Pages 镜像没有该 JSON，fetch 404 静默跳过。
+- **容器运行时刷新**：生产镜像 ENTRYPOINT 是 `service/` 的 `hk-refresher`（~1.4MB 静态 Rust 二进制）：以子进程托管 static-web-server，并按 `REFRESH_SECS`（默认 3600，下限 300）走**公开数据路径**（与 `github_stats.py` 的 public-scope 口径一致：`/users/langyo`、`/orgs/celestia-island/repos`、公开贡献日历 HTML、`/users/langyo/events/public`；scope=public，私仓数恒为 0），原子重写 `/public/data/github.json`；**不需要任何 GitHub token**，可选 `GITHUB_TOKEN` 仅用于提高 REST 配额（60/h 匿名，单次刷新约 6 个请求）。前端 `js/gh-live.js` 对活动面板做同源注水，构建期快照是无 JS 的兜底值。抓取失败从不写坏文件（保留上一版），Pages 镜像没有该 JSON，fetch 404 静默跳过。
 
 ## 6. 样式纪律
 
