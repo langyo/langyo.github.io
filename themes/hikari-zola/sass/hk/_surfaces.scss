@@ -790,14 +790,18 @@ html[data-theme="dark"] {
   align-items: center;
   gap: 10px;
   min-width: 0;
-  padding: 5px 0;
+  // Tail inset: the count and its share bar must stop short of the panel
+  // edge the way every other readout column does. Terminating flush against
+  // the frame (especially the 100% accent bar under the number) reads as a
+  // drawing that got clipped by the border.
+  padding: 5px 8px 5px 0;
 
   // The row rule doubles as a share bar: accent up to --v, hairline for the
   // remainder. (No --v yet -> plain separator.)
   &::after {
     content: "";
     position: absolute;
-    right: 0;
+    right: 8px;
     bottom: 0;
     left: 0;
     height: 2px;
