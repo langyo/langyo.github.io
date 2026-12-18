@@ -18,6 +18,7 @@ assets/source/      原始素材（大图/裁切前原图），不参与构建�
 static/             发布用资源：static/img/ 派生图 + favicon
 data/github.json    首页活动面板快照（脚本生成，禁止手改）
 scripts/            零依赖 Python 工具
+service/            容器常驻 Rust 服务 hk-refresher（每小时刷新活动快照 + 托管 static-web-server，见 §5/§10）
 themes/hikari-zola/ 主题本体
 .just/              celestia-devtools 暂存文件，gitignored，不入库
 public/ _build/     构建产物，gitignored
@@ -34,7 +35,7 @@ themes/hikari-zola/
     style.scss      唯一入口
     hk/             站点层：_palette / _base / 组件样式
     vendor/hikari/  hikari 官方 token 逐字副本（禁止手改，见 §6）
-  static/js/        原生 ES module：main.js + rail/prefs/nav/reveal/toc/copy
+  static/js/        原生 ES module：main.js + rail/prefs/nav/reveal/toc/copy/gh-live
     backdrop/       WebGL2 全息点云电磁炮 RG·SUPERNOVA（独立预算 34KB）
   static/img/       主题装饰图
 ```
@@ -81,6 +82,7 @@ just verify                       # build + check_site --ci + internal link chec
   （否则 SWS 默认给资源一年缓存，Cloudflare 会一直发旧 CSS/JS）。改 JS/CSS 后若线上仍是旧内容，先查 `cf-cache-status`。
 - **Pages 镜像**：`pages.yml` 用 `configure-pages` 的 base_url 构建；生产 `langyo.xyz` 走容器，origin 由 `dockerfile` 的 `ARG SITE_BASE_URL`（默认 `https://langyo.xyz`）决定，镜像名 `homepage`，服务器上 `homepage` 容器监听 3000。
 - **镜像标签**：只用 `latest`，不打 `v1/v2/...` 之类的编号 tag；GitHub 上也不打 release/tag。
+- **容器运行时刷新**：生产镜像 ENTRYPOINT 是 `service/` 的 `hk-refresher`（~1.4MB 静态 Rust 二进制）：以子进程托管 static-web-server，并按 `REFRESH_SECS`（默认 3600，下限 300）用与 `github_stats.py` 相同的 GraphQL 口径走公网抓取，原子重写 `/public/data/github.json`；前端 `js/gh-live.js` 对活动面板做同源注水，构建期快照是无 JS 的兜底值。容器需 `GH_TOKEN` 环境变量（口径同 `GH_STATS_TOKEN`），缺 token 时保留旧数据并在日志说明原因。抓取失败从不写坏文件，Pages 镜像没有该 JSON，fetch 404 静默跳过。
 
 ## 6. 样式纪律
 
@@ -89,7 +91,7 @@ just verify                       # build + check_site --ci + internal link chec
 - 颜色只走 `--hk-*`/`--color-*`；禁硬编码色值、禁新品牌色。
 - 不引 CDN / webfont / 图标库 / CSS 框架；字体只用系统栈；阴影只用于浮层。
 - 动效使用 `--duration-*` / `--ease-*` token，必须尊重 `prefers-reduced-motion`；暗色走 `html[data-theme="dark"]`。
-- 预算：`style.css` <= 96KB（gzip <= 13KB——gzip 是实际约束）、JS（不含 backdrop）<= 15KB、backdrop <= 36KB、单图 <= 300KB。
+- 预算：`style.css` <= 96KB（gzip <= 13KB——gzip 是实际约束）、JS（不含 backdrop）<= 18KB、backdrop <= 36KB、单图 <= 300KB。
   常量集中在 `scripts/check_site.py` 头部（`BUDGET_*`），每次运行打印实测值（含 gzip 与图片总重/最大单图）；
   发布产物里任何 >300KB 的图片文件都算 error。
 
@@ -122,8 +124,8 @@ just verify                       # build + check_site --ci + internal link chec
   profile 与贡献日历（contributions/days/streak）取个人 viewer（个人贡献已含对组织仓库的提交）。
 - 隐私：私仓名已获批准，可在「仓库」列表展示（带 PRI 标签）；禁止写私仓描述、私有贡献明细、star 以外的私仓元数据。
 - 本地：`GITHUB_TOKEN=$(gh auth token) just sync-github`；`just github-check` 只校验不写。私仓口径需 secret `GH_STATS_TOKEN`（classic `repo`+`read:user`+`read:org`——组织私有仓也要能读；fine-grained 需对 celestia-island 组织仓库授权 + Metadata read）；未配置回退 `github.token`、降级 public 且不覆盖已有 all 快照（脚本拒绝降级；workflow 透传退出码，summary 打 `private scope: yes/no`）。
-- CI：`github-stats.yml` 每日 03:17 UTC + dispatch；有变更则更新 `chore/github-stats` 并创建/更新 base=master 的 PR（`🔄 Sync the GitHub activity snapshot.`），不 push master，走 squash PR。
-- 构建只读快照、不联网；抓取失败保留上一版；schema 变更与模板同 PR；GITHUB_TOKEN 推的分支不触发下游 workflow，快照 PR 的 checks 手动 dispatch。
+- CI：`github-stats.yml` 每日 03:17 UTC + dispatch；有变更则更新 `chore/github-stats`、创建/更新 base=master 的 PR（`🔄 Sync the GitHub activity snapshot.`）并**自动 squash-merge**——合并用 `GH_STATS_TOKEN`（PAT 发起的 merge 会触发 `pages.yml`，Pages 与 master 同步更新），无该 secret 时回退 `github.token`（仍会合并，但 Pages 要等下一次 master 推送）；merge 被分支保护挡下时 PR 保持打开、次日重试。
+- 构建只读快照、不联网；抓取失败保留上一版；schema 变更与模板同 PR；GITHUB_TOKEN 推的分支不触发下游 workflow（这也是合并步骤用 PAT 的原因），快照 PR 的 checks 需要时手动 dispatch。
 
 ## 11. 协作红线（给 agent）
 

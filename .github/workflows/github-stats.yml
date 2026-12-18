@@ -1,9 +1,14 @@
-# Refresh the GitHub activity snapshot and propose it as a pull request.
+# Refresh the GitHub activity snapshot, propose it as a pull request, and
+# squash-merge it automatically.
 #
-# The bot never pushes to master: it creates or updates the chore/github-stats
-# branch and opens (or refreshes) a PR against master, so the normal review /
-# squash-merge rule still applies to the generated data file. The snapshot is
-# committed as-is on the branch — this workflow holds no publish rights.
+# The snapshot still travels the normal PR path (chore/github-stats -> master,
+# squash merge), but the workflow completes the merge itself: the data file is
+# generated, never hand-edited, and an unmerged PR silently froze master (and
+# everything built from it) for a month in Nov-Dec 2026. The merge deliberately
+# runs with GH_STATS_TOKEN when present: merges made with the workflow
+# GITHUB_TOKEN do not trigger further workflows, so pages.yml would stay quiet
+# and the Pages mirror would lag behind master. Without GH_STATS_TOKEN the
+# fallback still merges; only the Pages redeploy then waits for the next push.
 #
 # Private scope: set the repository secret GH_STATS_TOKEN to a PAT that can read
 # private repositories (classic: repo + read:user; fine-grained: All repositories
@@ -90,7 +95,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          body='Automated refresh of `data/github.json`, produced by `scripts/github_stats.py`. Review the delta and squash-merge; do not hand-edit the snapshot.'
+          body='Automated refresh of `data/github.json`, produced by `scripts/github_stats.py`. Auto-squash-merged by this workflow right after creation; do not hand-edit the snapshot.'
 
           existing="$(gh pr list --head "$BRANCH" --base master --state open --json number --jq '.[0].number // empty')"
 
@@ -124,3 +129,9 @@ jobs:
           else
             gh pr create --base master --head "$BRANCH" --title "$PR_TITLE" --body "$body"
           fi
+
+      - name: Merge the snapshot pull request
+        if: steps.changed.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GH_STATS_TOKEN || github.token }}
+        run: gh pr merge "$BRANCH" --squash --delete-branch

@@ -24,10 +24,9 @@ What it checks
    the site itself. A CDN host is always an error. Plain <a href>
    navigational links are deliberately exempt: article citations point
    wherever the author needs them to.
-4. Budgets (constants below). style.css <= 64 KiB uncompressed and <= 12 KiB
-   gzipped (13 KiB; the 27-class activity panel needs the headroom), JS modules other
-   than js/backdrop/ <= 14 KiB, backdrop JS <=
-   34 KiB. Measured values are printed on every run.
+4. Budgets (constants below). style.css <= 96 KiB uncompressed and <= 13 KiB
+   gzipped, JS modules other than js/backdrop/ <= 18 KiB, backdrop JS <=
+   36 KiB. Measured values are printed on every run.
 5. Theme discipline. style.css keeps a prefers-reduced-motion block and a
    [data-theme="dark"] selector.
 6. Image budget. Every image published into the output tree (.webp/.png/.jpg/
@@ -60,7 +59,7 @@ DEFAULT_CONFIG = "config.toml"
 # with the contract's quality gate and with AGENTS.md section 6.
 BUDGET_STYLE = 96 * 1024      # public/style.css, uncompressed (soft cap; gzip is the real gate)
 BUDGET_STYLE_GZ = 13 * 1024   # public/style.css, gzip -9 (what actually ships)
-BUDGET_JS = 15 * 1024         # theme JS, public/js/backdrop/ excluded
+BUDGET_JS = 18 * 1024         # theme JS, public/js/backdrop/ excluded (18 KiB since gh-live.js hydration joined)
 BUDGET_BACKDROP = 36 * 1024   # WebGL2 hologram backdrop JS (railgun RG-SUPERNOVA, soft cap)
 BUDGET_IMAGE = 300 * 1024     # per published image file
 

@@ -33,7 +33,7 @@ skip_prefixes = [
 [extra]
 # Module cache-busting token shared by templates and the ES module imports.
 # Bump with `python scripts/bump_modules.py` — do not hand-edit.
-module_v = "202611171742"
+module_v = "202612182350"
 author = { name = "langyo", email = "langyo.china@gmail.com" }
 menu = [
   { name = "记录", url = "/posts/" },
@@ -120,7 +120,6 @@ codename = "LANGYO"
 name = "伊欧"
 location = "上海 · 中国"
 avatar = "img/alice-badge.webp"
-roles = ["全栈工程师", "氢能燃料电池"]
 
 [[extra.profile.attributes]]
 k = "FRONTEND"
