@@ -1,5 +1,5 @@
 document.documentElement.classList.replace("no-js", "js");
-const V = "?v=202611171742";
+const V = "?v=202612182350";
 const has = (selector) => document.querySelector(selector) !== null;
 const load = (path) => import(path + V).catch(() => {});
 const jobs = [];
@@ -11,6 +11,7 @@ if (has(".hk-reveal")) {
 }
 if (has("[data-hk-toc]")) jobs.push(load("./toc.js"));
 if (has("pre.z-code")) jobs.push(load("./copy.js"));
+if (has(".hk-gh")) jobs.push(load("./gh-live.js"));
 if (has("[data-hk-backdrop]")) jobs.push(load("./backdrop/index.js"));
 jobs.push(load("./rail.js"));
 void Promise.all(jobs);
