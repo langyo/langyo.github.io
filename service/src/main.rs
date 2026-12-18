@@ -7,70 +7,49 @@
 //!   2. Every REFRESH_SECS, fetch the GitHub activity snapshot over the
 //!      public internet and atomically rewrite public/data/github.json.
 //!
-//! The fetch mirrors scripts/github_stats.py (schema v4, the "all" path):
-//! repository figures (repos/stars/langs/top_repos) come from the
-//! celestia-island organization via GraphQL, the personal profile and the
-//! contributions calendar come from the viewer query. The served HTML shell
-//! stays the build-time artifact; pages hydrate the fresh JSON client-side
-//! (themes/hikari-zola/static/js/gh-live.js), so visitors only ever talk to
-//! langyo.xyz — in nature this is an access-statistics style background
-//! refresh, not a rebuild.
+//! Public-only data path (no GitHub token, no private scope):
+//!   - personal profile: GET /users/langyo
+//!   - organization repos: GET /orgs/celestia-island/repos (public repos)
+//!   - contributions calendar: the public contributions HTML for the user,
+//!     parsed for its data-date cells + tool-tip counts
+//!   - activity types: GET /users/langyo/events/public
+//! That is exactly the script's public-scope path (scripts/github_stats.py
+//! build_public_snapshot): private totals are 0 and scope is "public".
+//! The public REST quota is 60 requests/hour; one refresh uses about 6, so
+//! an hourly cycle stays well inside it. An optional GITHUB_TOKEN is used
+//! for the REST calls whenever it is set in the environment (raises the
+//! quota and keeps the same public口径).
 //!
-//! Failure policy mirrors the Python script: nothing is written unless the
-//! whole fetch succeeds; a missing or unusable token keeps the previous
-//! snapshot (no public-scope downgrade in the container); transient HTTP
-//! errors are retried with a short backoff.
+//! The served HTML shell stays the build-time artifact; pages hydrate the
+//! fresh JSON client-side (themes/hikari-zola/static/js/gh-live.js), so
+//! visitors only ever talk to langyo.xyz.
+//!
+//! Failure policy: nothing is written unless the whole fetch succeeds; a
+//! failed run keeps the previous snapshot; transient HTTP errors are
+//! retried with a short backoff.
 
 use std::collections::BTreeMap;
 use std::process::{Child, Command};
 use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use serde_json::{json, Map, Value};
+use serde_json::{json, Value};
 
 const SCHEMA_VERSION: i64 = 4;
 const USER: &str = "langyo";
 const ORG: &str = "celestia-island";
 const API: &str = "https://api.github.com";
-const GRAPHQL_URL: &str = "https://api.github.com/graphql";
+const CONTRIBUTIONS_URL: &str = "https://github.com/users/langyo/contributions";
 const UA_API: &str = "hikari-zola-refresher/1.0 (+https://langyo.xyz)";
+const UA_HTML: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
 const TIMEOUT_SECS: u64 = 30;
 const RETRIES: u64 = 3; // retries after the first attempt, like the Python script
 const MAX_REPO_PAGES: usize = 20;
 const MAX_EVENT_PAGES: usize = 3;
 const TOP_REPOS_LIMIT: usize = 6;
-const PUBLIC_TOP_LIMIT: usize = 4;
-const PRIVATE_TOP_MIN: usize = 2;
 const EVENT_WINDOW_DAYS: i64 = 90;
 const MIN_CALENDAR_DAYS: usize = 300;
 const RETRYABLE_HTTP: [u16; 7] = [408, 425, 429, 500, 502, 503, 504];
-
-const PROFILE_QUERY: &str = r#"query {
-  viewer {
-    login
-    followers { totalCount }
-    following { totalCount }
-    createdAt
-    contributionsCollection {
-      restrictedContributionsCount
-      contributionCalendar {
-        totalContributions
-        weeks { contributionDays { date contributionCount } }
-      }
-    }
-  }
-}"#;
-
-const ORG_REPOS_QUERY: &str = r#"query($cursor: String, $org: String!) {
-  organization(login: $org) {
-    repositories(first: 100, affiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER], after: $cursor) {
-      totalCount
-      pageInfo { hasNextPage endCursor }
-      nodes { name stargazerCount url visibility isPrivate pushedAt primaryLanguage { name } }
-    }
-  }
-}"#;
-
 // ---------------------------------------------------------------------------
 // UTC date helpers (no chrono: Hinnant civil-date algorithms only)
 // ---------------------------------------------------------------------------
@@ -161,14 +140,6 @@ fn jobj(v: &Value, key: &str) -> Value {
     v.get(key).cloned().unwrap_or(Value::Null)
 }
 
-fn jarr(v: &Value, key: &str) -> Vec<Value> {
-    v.get(key).and_then(|x| x.as_array()).cloned().unwrap_or_default()
-}
-
-fn empty_object() -> Value {
-    Value::Object(Map::new())
-}
-
 // ---------------------------------------------------------------------------
 // HTTP with the same retry shape as scripts/github_stats.py
 // ---------------------------------------------------------------------------
@@ -218,11 +189,11 @@ where
     Err(format!("{} failed after {} attempts: {}", what, RETRIES + 1, last))
 }
 
-fn http_get(agent: &ureq::Agent, url: &str, accept: &str, token: &str) -> Result<String, String> {
+fn http_get(agent: &ureq::Agent, url: &str, accept: &str, user_agent: &str, token: &str) -> Result<String, String> {
     with_retries("request", || {
         let mut req = agent
             .get(url)
-            .set("User-Agent", UA_API)
+            .set("User-Agent", user_agent)
             .set("Accept", accept);
         if !token.is_empty() {
             req = req.set("Authorization", &format!("Bearer {}", token));
@@ -237,49 +208,53 @@ fn http_get(agent: &ureq::Agent, url: &str, accept: &str, token: &str) -> Result
     })
 }
 
-fn http_post_json(agent: &ureq::Agent, url: &str, body: &str, token: &str) -> Result<String, String> {
-    with_retries("request", || {
-        match agent
-            .post(url)
-            .set("User-Agent", UA_API)
-            .set("Accept", "application/json")
-            .set("Content-Type", "application/json")
-            .set("Authorization", &format!("Bearer {}", token))
-            .send_string(body)
-        {
-            Ok(resp) => match resp.into_string() {
-                Ok(text) => Ok(text),
-                Err(e) => Err(FetchErr::Retryable(format!("read body failed: {}", e))),
-            },
-            Err(e) => Err(classify_http(e, url)),
-        }
-    })
+// ---------------------------------------------------------------------------
+// Public sources: personal profile, org repositories, contributions HTML
+// ---------------------------------------------------------------------------
+
+fn fetch_json(agent: &ureq::Agent, url: &str, token: &str) -> Result<Value, String> {
+    let raw = http_get(agent, url, "application/vnd.github+json", UA_API, token)?;
+    serde_json::from_str(&raw).map_err(|e| format!("invalid JSON from {}: {}", url, e))
 }
 
-fn graphql(agent: &ureq::Agent, token: &str, query: &str, variables: Value) -> Result<Value, String> {
-    let payload = json!({"query": query, "variables": variables}).to_string();
-    let raw = http_post_json(agent, GRAPHQL_URL, &payload, token)?;
-    let data: Value = serde_json::from_str(&raw)
-        .map_err(|e| format!("invalid GraphQL JSON: {}", e))?;
-    if let Some(errors) = data.get("errors").and_then(|x| x.as_array()) {
-        if !errors.is_empty() {
-            let message = errors[0]
-                .get("message")
-                .and_then(|x| x.as_str())
-                .unwrap_or("unknown GraphQL error");
-            return Err(format!("GraphQL error: {}", message));
-        }
+fn fetch_public_profile(agent: &ureq::Agent, token: &str) -> Result<Value, String> {
+    let data = fetch_json(agent, &format!("{}/users/{}", API, USER), token)?;
+    if jstr(&data, "login").is_empty() {
+        return Err(String::from("unexpected profile payload from the GitHub API"));
     }
-    let payload = data.get("data").cloned().unwrap_or(Value::Null);
-    if !payload.is_object() {
-        return Err(String::from("GraphQL response has no data"));
-    }
-    Ok(payload)
+    Ok(json!({
+        "login": jstr(&data, "login"),
+        "followers": jint(&data, "followers"),
+        "following": jint(&data, "following"),
+        "created_at": jstr(&data, "created_at"),
+        "public_repos": jint(&data, "public_repos"),
+    }))
 }
 
-// ---------------------------------------------------------------------------
-// GraphQL sources: viewer profile + contributions calendar
-// ---------------------------------------------------------------------------
+fn fetch_public_org_repos(agent: &ureq::Agent, token: &str) -> Result<Vec<Value>, String> {
+    let mut repos: Vec<Value> = Vec::new();
+    let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
+    for page in 1..=MAX_REPO_PAGES {
+        let url = format!("{}/orgs/{}/repos?per_page=100&page={}", API, ORG, page);
+        let batch = fetch_json(agent, &url, token)?;
+        let items = batch.as_array().cloned().unwrap_or_default();
+        if items.is_empty() {
+            break;
+        }
+        for item in &items {
+            let full = jstr(item, "full_name");
+            let full = if full.is_empty() { jstr(item, "name") } else { full };
+            if full.is_empty() || !seen.insert(full) {
+                continue;
+            }
+            repos.push(item.clone());
+        }
+        if items.len() < 100 {
+            break;
+        }
+    }
+    Ok(repos)
+}
 
 fn dedupe_days(mut days: Vec<(String, i64)>) -> Vec<(String, i64)> {
     // Last occurrence wins per date, keys ascending — same as the Python dict.
@@ -290,158 +265,207 @@ fn dedupe_days(mut days: Vec<(String, i64)>) -> Vec<(String, i64)> {
     by_date.into_iter().collect()
 }
 
-fn graphql_profile(agent: &ureq::Agent, token: &str) -> Result<(String, Value), String> {
-    let viewer = graphql(agent, token, PROFILE_QUERY, empty_object())?
-        .get("viewer")
-        .cloned()
-        .unwrap_or(Value::Null);
-    if jstr(&viewer, "login").is_empty() {
-        return Err(String::from("unexpected GraphQL profile payload"));
+/// Parse [{'d': 'YYYY-MM-DD', 'c': n}] from the public contributions calendar HTML.
+/// Mirrors scripts/github_stats.py parse_contributions_html: each day <td> carries
+/// data-date and a contribution-day-component-<n>-<m> id; the matching <tool-tip
+/// for="<same id"> text holds "<n> contributions".
+fn parse_contributions_html(html: &str) -> Result<Vec<(String, i64)>, String> {
+    use std::collections::HashMap;
+    // tool-tip for="contribution-day-component-N-M">...text...</tool-tip>
+    let mut counts: HashMap<String, i64> = HashMap::new();
+    let mut rest = html;
+    while let Some(pos) = rest.find("<tool-tip") {
+        let after = &rest[pos..];
+        let tag_end = match after.find('>') {
+            Some(i) => i,
+            None => break,
+        };
+        let tag = &after[..tag_end];
+        let body_start = pos + tag_end + 1;
+        let body_end = match rest[body_start..].find("</tool-tip>") {
+            Some(i) => body_start + i,
+            None => break,
+        };
+        let body = &rest[body_start..body_end];
+        if let Some(id) = attr_value(tag, "for") {
+            let text: String = strip_tags(body);
+            counts.insert(id.to_string(), contribution_count(&text));
+        }
+        rest = &rest[body_end..];
     }
-    let collection = jobj(&viewer, "contributionsCollection");
-    let calendar = jobj(&collection, "contributionCalendar");
-    let mut raw_days: Vec<(String, i64)> = Vec::new();
-    for week in jarr(&calendar, "weeks") {
-        for day in jarr(&week, "contributionDays") {
-            let d = jstr(&day, "date");
-            if !d.is_empty() {
-                raw_days.push((d, jint(&day, "contributionCount")));
+    // <td ... data-date="YYYY-MM-DD" ...> containing id="contribution-day-component-N-M"
+    let mut by_id: HashMap<String, String> = HashMap::new();
+    let mut rest = html;
+    while let Some(pos) = rest.find("<td") {
+        let after = &rest[pos..];
+        let tag_end = match after.find('>') {
+            Some(i) => i,
+            None => break,
+        };
+        let tag = &after[..tag_end];
+        if let Some(date) = attr_value(tag, "data-date") {
+            if let Some(id) = attr_value(tag, "id") {
+                if id.starts_with("contribution-day-component-") {
+                    by_id.insert(id.to_string(), date.to_string());
+                }
             }
         }
+        rest = &rest[tag_end..];
     }
-    let days = dedupe_days(raw_days);
+    if by_id.is_empty() {
+        return Err(String::from("could not parse the contribution calendar (no day cells found)"));
+    }
+    let mut raw: Vec<(String, i64)> = Vec::new();
+    for (id, date) in &by_id {
+        let c = counts.get(id).copied().unwrap_or(0);
+        raw.push((date.clone(), c));
+    }
+    raw.sort_by(|a, b| a.0.cmp(&b.0));
+    let days = dedupe_days(raw);
     if days.len() < MIN_CALENDAR_DAYS {
-        return Err(format!("GraphQL contribution calendar returned only {} days", days.len()));
+        return Err(format!(
+            "contribution calendar parsed only {} days; refusing to write a truncated snapshot",
+            days.len()
+        ));
     }
-    let profile = json!({
-        "followers": jint(&jobj(&viewer, "followers"), "totalCount"),
-        "following": jint(&jobj(&viewer, "following"), "totalCount"),
-        "created_at": jstr(&viewer, "createdAt"),
-        "contributions_year": jint(&calendar, "totalContributions"),
-        "contributions_private_year": jint(&collection, "restrictedContributionsCount"),
-        "days": days.iter().map(|(d, c)| json!({"d": d, "c": c})).collect::<Vec<_>>(),
-    });
-    Ok((jstr(&viewer, "login"), profile))
+    Ok(days)
 }
 
-// ---------------------------------------------------------------------------
-// GraphQL sources: celestia-island organization repositories
-// ---------------------------------------------------------------------------
-
-fn graphql_org_repos(agent: &ureq::Agent, token: &str) -> Result<Value, String> {
-    let mut cursor: Option<String> = None;
-    let mut total: i64 = 0;
-    let mut nodes: Vec<Value> = Vec::new();
-    let mut pages = 1usize;
-    loop {
-        let variables = json!({"cursor": cursor, "org": ORG});
-        let repositories = graphql(agent, token, ORG_REPOS_QUERY, variables)?
-            .get("organization")
-            .cloned()
-            .unwrap_or(Value::Null)
-            .get("repositories")
-            .cloned()
-            .unwrap_or(Value::Null);
-        if !repositories.is_object() {
-            return Err(String::from("unexpected GraphQL organization repositories payload"));
+/// Value of attribute `name` inside a tag string like `<td id="x" data-date="y">`.
+fn attr_value<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
+    // Match name="value" with an optional space before the name and either quote style.
+    let mut search = tag;
+    while let Some(pos) = search.find(name) {
+        let before_ok = pos == 0 || matches!(search.as_bytes()[pos - 1], b' ' | b'\t' | b'\n' | b'\r' | b'<');
+        let after = &search[pos + name.len()..];
+        let eq = after.strip_prefix('=');
+        if before_ok {
+            if let Some(tail) = eq {
+                let tail = tail.trim_start();
+                if let Some(quote) = tail.chars().next().filter(|c| *c == '"' || *c == '\'') {
+                    let body = &tail[1..];
+                    if let Some(end) = body.find(quote) {
+                        return Some(&body[..end]);
+                    }
+                }
+            }
         }
-        if pages == 1 {
-            total = jint(&repositories, "totalCount");
-        }
-        nodes.extend(jarr(&repositories, "nodes"));
-        let page_info = jobj(&repositories, "pageInfo");
-        let has_next = page_info.get("hasNextPage").and_then(|x| x.as_bool()).unwrap_or(false);
-        if !has_next || pages >= MAX_REPO_PAGES {
-            break;
-        }
-        cursor = page_info
-            .get("endCursor")
-            .and_then(|x| x.as_str())
-            .map(|s| s.to_string());
-        pages += 1;
+        search = &search[pos + name.len()..];
     }
+    None
+}
 
-    // Dedupe by name, first occurrence wins.
-    let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
-    let mut unique: Vec<Value> = Vec::new();
-    for node in nodes {
-        let name = jstr(&node, "name");
-        if name.is_empty() || !seen.insert(name) {
+fn strip_tags(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    let mut in_tag = false;
+    for ch in input.chars() {
+        match ch {
+            '<' => in_tag = true,
+            '>' => in_tag = false,
+            _ if !in_tag => out.push(ch),
+            _ => {}
+        }
+    }
+    out
+}
+
+/// Mirror TIP_COUNT_RE = r"(\d+)\s+contribution" from scripts/github_stats.py:
+/// take the first run of digits that is immediately followed (after spaces) by
+/// the word "contribution". A tooltip like "No contributions on March 21st."
+/// therefore yields 0, not 21.
+fn contribution_count(text: &str) -> i64 {
+    let bytes = text.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        if !bytes[i].is_ascii_digit() {
+            i += 1;
             continue;
         }
-        unique.push(node);
+        let start = i;
+        while i < bytes.len() && bytes[i].is_ascii_digit() {
+            i += 1;
+        }
+        let digits = &text[start..i];
+        let mut j = i;
+        while j < bytes.len() && bytes[j].is_ascii_whitespace() {
+            j += 1;
+        }
+        if text[j..].starts_with("contribution") {
+            return digits.parse().unwrap_or(0);
+        }
     }
-    if total != 0 && unique.len() as i64 != total {
-        log(&format!("warning: GraphQL returned {} repo nodes but totalCount is {}", unique.len(), total));
-    }
+    0
+}
 
-    let stars_of = |node: &Value| jint(node, "stargazerCount");
-    let name_of = |node: &Value| jstr(node, "name");
-    let lang_of = |node: &Value| jobj(node, "primaryLanguage").get("name").and_then(|x| x.as_str()).unwrap_or_default().to_string();
-
-    let public_nodes: Vec<&Value> = unique.iter().filter(|n| jstr(n, "visibility") == "PUBLIC").collect();
-    let private_nodes: Vec<&Value> = unique.iter().filter(|n| jstr(n, "visibility") == "PRIVATE").collect();
+fn build_public_snapshot(agent: &ureq::Agent, token: &str) -> Result<Value, String> {
+    let profile = fetch_public_profile(agent, token)?;
+    let repos_raw = fetch_public_org_repos(agent, token)?;
+    let html = http_get(agent, CONTRIBUTIONS_URL, "text/html", UA_HTML, token)?;
+    let days = parse_contributions_html(&html)?;
+    let metrics = compute_metrics(&days);
 
     let mut language_counts: BTreeMap<String, i64> = BTreeMap::new();
-    for node in &unique {
-        let lang = lang_of(node);
+    for repo in &repos_raw {
+        let lang = jstr(repo, "language");
         if !lang.is_empty() {
             *language_counts.entry(lang).or_insert(0) += 1;
         }
     }
-
-    let mut ranked_public = public_nodes.clone();
-    ranked_public.sort_by(|a, b| {
-        stars_of(b).cmp(&stars_of(a)).then_with(|| name_of(a).cmp(&name_of(b)))
+    let mut ranked = repos_raw.clone();
+    ranked.sort_by(|a, b| {
+        let stars = |v: &Value| jint(v, "stargazers_count");
+        let name = |v: &Value| {
+            let f = jstr(v, "full_name");
+            if f.is_empty() { jstr(v, "name") } else { f }
+        };
+        stars(b).cmp(&stars(a)).then_with(|| name(a).cmp(&name(b)))
     });
-    let mut ranked_private = private_nodes.clone();
-    ranked_private.sort_by(|a, b| {
-        let pushed = |n: &Value| parse_iso_stamp(&jstr(n, "pushedAt")).unwrap_or(0);
-        stars_of(b)
-            .cmp(&stars_of(a))
-            .then_with(|| pushed(b).cmp(&pushed(a)))
-            .then_with(|| name_of(a).cmp(&name_of(b)))
-    });
-
-    let public_pick: Vec<&Value> = ranked_public.iter().take(PUBLIC_TOP_LIMIT).copied().collect();
-    let private_slots = PRIVATE_TOP_MIN.max(TOP_REPOS_LIMIT - public_pick.len());
-    let private_pick: Vec<&Value> = ranked_private.iter().take(private_slots).copied().collect();
-    let mut top: Vec<&Value> = public_pick;
-    top.extend(private_pick);
-    top.truncate(TOP_REPOS_LIMIT);
-    if top.len() < TOP_REPOS_LIMIT {
-        let have = top.len();
-        let extra: Vec<&Value> = ranked_public
-            .iter()
-            .skip(PUBLIC_TOP_LIMIT)
-            .take(TOP_REPOS_LIMIT - have)
-            .copied()
-            .collect();
-        top.extend(extra);
-    }
-
-    let stars_total: i64 = unique.iter().map(stars_of).sum();
-    // Python: langs sorted by (-count, name). Built outside the json! macro
-    // because the macro expression fragment cannot hold let statements.
     let mut lang_pairs: Vec<(String, i64)> = language_counts.into_iter().collect();
     lang_pairs.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
-    let langs_value: Vec<Value> = lang_pairs
-        .into_iter()
-        .map(|(l, n)| json!({"l": l, "n": n}))
+    let stars_total: i64 = repos_raw.iter().map(|r| jint(r, "stargazers_count")).sum();
+    let top: Vec<Value> = ranked
+        .iter()
+        .take(TOP_REPOS_LIMIT)
+        .map(|repo| {
+            let lang = jstr(repo, "language");
+            json!({
+                "name": jstr(repo, "name"),
+                "stars": jint(repo, "stargazers_count"),
+                "lang": if lang.is_empty() { "" } else { lang.as_str() },
+                "url": jstr(repo, "html_url"),
+                "private": false,
+            })
+        })
         .collect();
     Ok(json!({
-        "total": if total != 0 { total } else { unique.len() as i64 },
-        "public": public_nodes.len() as i64,
-        "private": private_nodes.len() as i64,
-        "stars": stars_total,
-        "top_repos": top.iter().map(|n| json!({
-            "name": jstr(n, "name"),
-            "stars": jint(n, "stargazerCount"),
-            "lang": lang_of(n),
-            "url": jstr(n, "url"),
-            "private": n.get("isPrivate").and_then(|x| x.as_bool()).unwrap_or(false),
-        })).collect::<Vec<_>>(),
-        "langs": langs_value,
+        "schema": SCHEMA_VERSION,
+        "login": profile.get("login").cloned().unwrap_or(json!(USER)),
+        "fetched_at": now_stamp_url(),
+        "scope": "public",
+        "org": ORG,
+        "profile": {
+            "followers": profile.get("followers").cloned().unwrap_or(json!(0)),
+            "following": profile.get("following").cloned().unwrap_or(json!(0)),
+            "created_at": profile.get("created_at").cloned().unwrap_or(Value::Null),
+        },
+        "repos": {
+            "total": repos_raw.len() as i64,
+            "public": repos_raw.len() as i64,
+            "private": 0i64,
+        },
+        "totals": {
+            "stars": stars_total,
+            "contributions_year": metrics.get("total").cloned().unwrap_or(json!(0)),
+            "contributions_private_year": 0i64,
+        },
+        "days": days.iter().map(|(d, c)| json!({"d": d, "c": c})).collect::<Vec<_>>(),
+        "recent28": metrics.get("recent28").cloned().unwrap_or(Value::Null),
+        "weeks": metrics.get("weeks").cloned().unwrap_or(Value::Null),
+        "streak": metrics.get("streak").cloned().unwrap_or(Value::Null),
+        "best_day": metrics.get("best_day").cloned().unwrap_or(Value::Null),
+        "types": fetch_activity_types(agent, token),
+        "top_repos": top,
+        "langs": lang_pairs.into_iter().map(|(l, n)| json!({"l": l, "n": n})).collect::<Vec<_>>(),
     }))
 }
 
@@ -511,7 +535,7 @@ fn fetch_activity_types(agent: &ureq::Agent, token: &str) -> Value {
     let mut fatal: Option<String> = None;
     for page in 1..=MAX_EVENT_PAGES {
         let url = format!("{}/users/{}/events/public?per_page=100&page={}", API, USER, page);
-        let payload = match http_get(agent, &url, "application/vnd.github+json", token) {
+        let payload = match http_get(agent, &url, "application/vnd.github+json", UA_API, token) {
             Ok(bytes) => bytes,
             Err(e) => {
                 fatal = Some(e);
@@ -566,52 +590,9 @@ fn fetch_activity_types(agent: &ureq::Agent, token: &str) -> Value {
 
 fn refresh_once(agent: &ureq::Agent, token: &str, data_file: &str) -> Result<String, String> {
     let started = std::time::Instant::now();
-    let (login, profile) = graphql_profile(agent, token)?;
-    let repos = graphql_org_repos(agent, token)?;
-    let days_value = profile.get("days").cloned().unwrap_or(Value::Null);
-    let days: Vec<(String, i64)> = days_value
-        .as_array()
-        .cloned()
-        .unwrap_or_default()
-        .into_iter()
-        .map(|d| (jstr(&d, "d"), jint(&d, "c")))
-        .collect();
-    let metrics = compute_metrics(&days);
-    let calendar_sum: i64 = days.iter().map(|(_, c)| c).sum();
-    let contributions_year = jint(&profile, "contributions_year");
-    if calendar_sum != contributions_year {
-        log(&format!("warning: calendar day sum {} differs from totalContributions {}", calendar_sum, contributions_year));
-    }
-    let snapshot = json!({
-        "schema": SCHEMA_VERSION,
-        "login": login,
-        "fetched_at": now_stamp_url(),
-        "scope": "all",
-        "org": ORG,
-        "profile": {
-            "followers": profile.get("followers").cloned().unwrap_or(json!(0)),
-            "following": profile.get("following").cloned().unwrap_or(json!(0)),
-            "created_at": profile.get("created_at").cloned().unwrap_or(Value::Null),
-        },
-        "repos": {
-            "total": repos.get("total").cloned().unwrap_or(json!(0)),
-            "public": repos.get("public").cloned().unwrap_or(json!(0)),
-            "private": repos.get("private").cloned().unwrap_or(json!(0)),
-        },
-        "totals": {
-            "stars": repos.get("stars").cloned().unwrap_or(json!(0)),
-            "contributions_year": contributions_year,
-            "contributions_private_year": profile.get("contributions_private_year").cloned().unwrap_or(json!(0)),
-        },
-        "days": days_value,
-        "recent28": metrics.get("recent28").cloned().unwrap_or(Value::Null),
-        "weeks": metrics.get("weeks").cloned().unwrap_or(Value::Null),
-        "streak": metrics.get("streak").cloned().unwrap_or(Value::Null),
-        "best_day": metrics.get("best_day").cloned().unwrap_or(Value::Null),
-        "types": fetch_activity_types(agent, token),
-        "top_repos": repos.get("top_repos").cloned().unwrap_or(Value::Null),
-        "langs": repos.get("langs").cloned().unwrap_or(Value::Null),
-    });
+    // Public-scope snapshot: works with no token at all (the optional token only
+    // raises the REST quota); schema v4, scope "public", private totals 0.
+    let snapshot = build_public_snapshot(agent, token)?;
     let mut bytes = serde_json::to_string_pretty(&snapshot)
         .map_err(|e| format!("serialize snapshot: {}", e))?;
     bytes.push('\n');
@@ -626,18 +607,20 @@ fn refresh_once(agent: &ureq::Agent, token: &str, data_file: &str) -> Result<Str
     std::fs::rename(&tmp, data_file)
         .map_err(|e| format!("cannot publish {}: {}", data_file, e))?;
     let repos_obj = jobj(&snapshot, "repos");
-    Ok(format!("snapshot refreshed in {:?}: {} days, contrib {}, repos {}/{}/{}, scope all -> {} ({} KiB)",
+    let totals = jobj(&snapshot, "totals");
+    let days_len = snapshot.get("days").and_then(|d| d.as_array()).map(|a| a.len()).unwrap_or(0);
+    Ok(format!("snapshot refreshed in {:?}: {} days, contrib {}, repos {}/{}/{}, scope {} -> {} ({} KiB)",
         started.elapsed(),
-        days.len(),
-        contributions_year,
+        days_len,
+        jint(&totals, "contributions_year"),
         jint(&repos_obj, "total"),
         jint(&repos_obj, "public"),
         jint(&repos_obj, "private"),
+        jstr(&snapshot, "scope"),
         data_file,
         bytes.len() / 1024,
     ))
 }
-
 // fetched_at must match the Python format exactly: 2026-12-18T03:22:28Z.
 fn now_stamp_url() -> String {
     let secs = now_epoch_secs();
@@ -697,10 +680,10 @@ fn main() {
         .filter(|v| !v.trim().is_empty())
         .unwrap_or_else(|| String::from("/public/data/github.json"));
 
-    log(&format!("hk-refresher up: refresh={}s data={} token={}",
+    log(&format!("hk-refresher up (public data path): refresh={}s data={} token={}",
         interval,
         data_file,
-        if token.is_empty() { "missing" } else { "present" },
+        if token.is_empty() { "none (anonymous public API)" } else { "present (optional, raises REST quota)" },
     ));
 
     let agent = agent();
@@ -711,13 +694,9 @@ fn main() {
             log("fatal: static-web-server exited; shutting down so the restart policy takes over");
             std::process::exit(1);
         }
-        if token.is_empty() {
-            log("no GITHUB_TOKEN/GH_TOKEN: keeping the previous snapshot (set the token to enable hourly refresh)");
-        } else {
-            match refresh_once(&agent, &token, &data_file) {
-                Ok(summary) => log(&summary),
-                Err(e) => log(&format!("refresh failed, keeping previous snapshot: {}", e)),
-            }
+        match refresh_once(&agent, &token, &data_file) {
+            Ok(summary) => log(&summary),
+            Err(e) => log(&format!("refresh failed, keeping previous snapshot: {}", e)),
         }
         // Sleep one second at a time so a dead server is noticed within a second.
         for _ in 0..interval {
@@ -738,7 +717,28 @@ mod tests {
     use super::*;
 
     #[test]
+    fn html_parse_matches_python_rules() {
+        assert_eq!(attr_value("<td class=\"x\" data-date=\"2026-12-18\" id=\"contribution-day-component-1-2\">", "data-date"), Some("2026-12-18"));
+        assert_eq!(attr_value("<tool-tip for=\"contribution-day-component-1-2\" class=\"x\">", "for"), Some("contribution-day-component-1-2"));
+        assert_eq!(attr_value("<td data-date=\"2026-12-18\">", "missing"), None);
+        assert_eq!(strip_tags("<span>5</span> contributions"), "5 contributions");
+        assert_eq!(contribution_count("12 contributions"), 12);
+        assert_eq!(contribution_count("No contributions on March 21st."), 0);
+        assert_eq!(contribution_count(&strip_tags("<b>3</b> contribution on that day")), 3);
+        // A tiny calendar below MIN_CALENDAR_DAYS must be rejected, not silently written.
+        let mut html = String::new();
+        for i in 0..40 {
+            let day = iso_date(parse_iso_date("2026-11-01").unwrap() + i);
+            let id = format!("contribution-day-component-0-{}", i);
+            html.push_str(&format!("<td data-date=\"{}\" id=\"{}\"></td>\n", day, id));
+            html.push_str(&format!("<tool-tip for=\"{}\">{} contributions</tool-tip>\n", id, i % 3));
+        }
+        assert!(parse_contributions_html(&html).is_err());
+    }
+
+    #[test]
     fn civil_roundtrip() {
+
         for days in [0i64, 1, 19700, 20000, 20635] {
             let (y, m, d) = civil_from_days(days);
             assert_eq!(days_from_civil(y, m, d), days);
